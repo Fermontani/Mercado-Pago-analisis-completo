@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mercado Pago — Análisis Completo: Cuellos de Botella y Plan de Mejoras</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,600;0,800;1,300&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f0f;
+    --surface: #161818;
+    --surface2: #1e2020;
+    --border: #2a2d2d;
+    --ink: #e8e4dc;
+    --ink-muted: #7a7e7e;
+    --ink-dim: #3a3e3e;
+
+    --red: #e84040;
+    --red-bg: rgba(232,64,64,.08);
+    --red-border: rgba(232,64,64,.25);
+
+    --amber: #e8a020;
+    --amber-bg: rgba(232,160,32,.08);
+    --amber-border: rgba(232,160,32,.25);
+
+    --green: #2ec98a;
+    --green-bg: rgba(46,201,138,.08);
+    --green-border: rgba(46,201,138,.25);
+
+    --blue: #4a9eff;
+    --blue-bg: rgba(74,158,255,.08);
+    --blue-border: rgba(74,158,255,.25);
+
+    --purple: #c080ff;
+    --purple-bg: rgba(192,128,255,.08);
+    --purple-border: rgba(192,128,255,.25);
+
+    --orange: #ff8c42;
+    --orange-bg: rgba(255,140,66,.08);
+    --orange-border: rgba(255,140,66,.25);
+
+    --r: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.65;
+    font-size: 14.5px;
+  }
+
+  .page { max-width: 1060px; margin: 0 auto; padding: 56px 32px 96px; }
+
+  .hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 40px;
+    margin-bottom: 52px;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(28px, 4vw, 46px);
+    font-weight: 800;
+    line-height: 1.06;
+    color: var(--ink);
+    margin-bottom: 18px;
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    color: var(--ink-muted);
+    max-width: 680px;
+    line-height: 1.7;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 16px;
+    margin-top: 30px;
+    flex-wrap: wrap;
+  }
+
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px 20px;
+    min-width: 120px;
+  }
+
+  .stat-num {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-top: 5px;
+  }
+
+  .sec-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 22px;
+    margin-top: 60px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sec-title:first-of-type { margin-top: 0; }
+
+  .sec-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 36px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+    align-items: center;
+  }
+
+  .legend-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-right: 6px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .impact-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    white-space: nowrap;
+    border: 1px solid;
+    display: inline-block;
+  }
+
+  .impact-alto { color: var(--red); background: var(--red-bg); border-color: var(--red-border); }
+  .impact-medio { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-border); }
+  .impact-bajo { color: var(--green); background: var(--green-bg); border-color: var(--green-border); }
+
+  .findings-stack { display: flex; flex-direction: column; gap: 20px; margin-bottom: 0; }
+
+  .finding {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+
+  .finding-head {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    align-items: center;
+  }
+
+  .finding-num {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 800;
+    text-align: center;
+    padding: 20px 0;
+    border-right: 1px solid var(--border);
+    color: var(--ink-muted);
+  }
+
+  .finding-meta {
+    padding: 16px 20px;
+  }
+
+  .finding-meta h3 {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 4px;
+    line-height: 1.35;
+  }
+
+  .finding-meta .tickets-ref {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+  }
+
+  .finding-badge-wrap {
+    padding: 16px 20px 16px 0;
+  }
+
+  .finding-body {
+    border-top: 1px solid var(--border);
+    padding: 22px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media(max-width: 700px) {
+    .finding-body { grid-template-columns: 1fr; }
+    .finding-head { grid-template-columns: 44px 1fr auto; }
+  }
+
+  .fb-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+
+  .fb-block.full-width { grid-column: 1 / -1; }
+
+  .fb-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    margin-bottom: 10px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .lbl-root { color: var(--red); }
+  .lbl-evidence { color: var(--amber); }
+  .lbl-bot { color: var(--blue); }
+  .lbl-can { color: var(--green); }
+  .lbl-topic { color: var(--purple); }
+  .lbl-tutorial { color: var(--amber); }
+  .lbl-product { color: var(--orange); }
+
+  .fb-block p {
+    font-size: 13px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    margin-bottom: 6px;
+  }
+
+  .fb-block ul { padding-left: 0; list-style: none; }
+  .fb-block li {
+    font-size: 13px;
+    color: var(--ink-muted);
+    line-height: 1.55;
+    margin-bottom: 7px;
+    padding-left: 16px;
+    position: relative;
+  }
+  .fb-block li::before { content: '→'; position: absolute; left: 0; color: var(--ink-dim); font-size: 11px; top: 2px; }
+
+  .quote-box {
+    background: rgba(255,255,255,.03);
+    border-left: 2px solid var(--border);
+    padding: 9px 12px;
+    margin-top: 8px;
+    border-radius: 0 4px 4px 0;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.55;
+  }
+
+  .clusters-stack { display: flex; flex-direction: column; gap: 18px; }
+
+  .cluster-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+
+  .cluster-head {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: center;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cluster-letter {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--blue);
+    text-align: center;
+    padding: 14px 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .cluster-head-meta {
+    padding: 13px 18px;
+  }
+
+  .cluster-head-meta h3 {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+
+  .cluster-head-meta .cluster-cause {
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.4;
+  }
+
+  .cluster-vol {
+    padding: 13px 18px 13px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+
+  .vol-pill {
+    background: rgba(74,158,255,.12);
+    color: var(--blue);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    border: 1px solid var(--blue-border);
+  }
+
+  .cluster-body {
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .mejora-item {
+    border-radius: 7px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+    border: 1px solid;
+  }
+
+  .tag-bot { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-border); }
+  .tag-can { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .tag-topic { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-border); }
+  .tag-tutorial { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .tag-product { background: var(--orange-bg); color: var(--orange); border-color: var(--orange-border); }
+
+  .mejora-item h4 {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 5px;
+    line-height: 1.3;
+  }
+
+  .mejora-item p {
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.55;
+  }
+
+  .bottleneck-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  @media(max-width: 700px) { .bottleneck-grid { grid-template-columns: 1fr; } }
+
+  .bn-card {
+    border-radius: var(--r);
+    padding: 18px;
+    border: 1px solid;
+  }
+
+  .bn-card.alto { background: var(--red-bg); border-color: var(--red-border); }
+  .bn-card.medio { background: var(--amber-bg); border-color: var(--amber-border); }
+  .bn-card.bajo { background: var(--green-bg); border-color: var(--green-border); }
+
+  .bn-card h4 {
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+
+  .bn-card.alto h4 { color: var(--red); }
+  .bn-card.medio h4 { color: var(--amber); }
+  .bn-card.bajo h4 { color: var(--green); }
+
+  .bn-card ul { list-style: none; padding: 0; }
+  .bn-card li {
+    font-size: 12px;
+    color: var(--ink-muted);
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    line-height: 1.45;
+  }
+  .bn-card li:last-child { border-bottom: none; }
+
+  .action-table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    padding: 10px 13px;
+    text-align: left;
+    background: var(--surface2);
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 13px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--ink-muted);
+    line-height: 1.5;
+  }
+
+  tr:hover td { background: var(--surface2); }
+  td:first-child { color: var(--ink); font-weight: 600; font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    border: 1px solid;
+  }
+
+  .pill-bot { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-border); }
+  .pill-can { color: var(--green); background: var(--green-bg); border-color: var(--green-border); }
+  .pill-topic { color: var(--purple); background: var(--purple-bg); border-color: var(--purple-border); }
+  .pill-tutorial { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-border); }
+  .pill-product { color: var(--orange); background: var(--orange-bg); border-color: var(--orange-border); }
+
+  .cross-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  @media(max-width: 680px) { .cross-grid { grid-template-columns: 1fr; } }
+
+  .cross-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 18px 20px;
+  }
+
+  .cross-card h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.4;
+  }
+
+  .cross-card p {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  em { font-style: normal; color: var(--ink); font-weight: 500; }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* ── Deflexión ── */
+  .defl-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .defl-kpi {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px 18px;
+  }
+  .defl-kpi-val {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .defl-kpi-val.danger { color: var(--red); }
+  .defl-kpi-val.success { color: var(--green); }
+  .defl-kpi-lbl {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .defl-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 11px;
+    font-size: 13px;
+  }
+  .defl-bar-label {
+    min-width: 230px;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+  }
+  .defl-bar-track {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    height: 24px;
+    overflow: hidden;
+  }
+  .defl-bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .defl-bar-fill.blue   { background: rgba(74,158,255,.22);  color: var(--blue); }
+  .defl-bar-fill.teal   { background: rgba(46,201,138,.22);  color: var(--green); }
+  .defl-bar-fill.amber  { background: rgba(232,160,32,.22);  color: var(--amber); }
+  .defl-bar-fill.purple { background: rgba(192,128,255,.22); color: var(--purple); }
+  .defl-bar-fill.red    { background: rgba(232,64,64,.18);   color: var(--red); }
+  .defl-bar-fill.total  { background: rgba(46,201,138,.35);  color: var(--green); }
+  .defl-note {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    border-left: 2px solid var(--border);
+    padding-left: 12px;
+    margin-top: 1.5rem;
+    line-height: 1.7;
+  }
+  .defl-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.25rem 0;
+  }
+  .defl-delta-tag {
+    font-size: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--ink-muted);
+    margin-left: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .defl-chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    margin-top: 1rem;
+  }
+  .defl-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .defl-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .defl-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ═══ HERO ═══ -->
+  <div class="hero">
+    <div class="eyebrow">// Consultoría Operaciones &amp; CX — Tiendanube × Mercado Pago</div>
+    <h1>Cuellos de Botella y Plan de Mejoras<br>Mercado Pago — Análisis Completo</h1>
+    <p class="hero-sub">Diagnóstico integrado basado en el clustering de 233 tickets de soporte. El objetivo es identificar causas raíz estructurales y proponer acciones concretas por canal (bot, CAN, subtópicos, macros/tutoriales, producto) para reducir el volumen de contactos evitables asociados a la pasarela de pagos.</p>
+    <div class="hero-stats">
+      <div class="stat-box">
+        <div class="stat-num">233</div>
+        <div class="stat-label">Tickets analizados</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">14</div>
+        <div class="stat-label">Clusters / motivos de contacto</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--red)">5</div>
+        <div class="stat-label">Hallazgos estructurales</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--amber)">25+</div>
+        <div class="stat-label">Acciones propuestas</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--blue)">~70%</div>
+        <div class="stat-label">Tickets estructuralmente evitables</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ LEYENDA ═══ -->
+  <div class="legend">
+    <span class="legend-label">Canal de mejora:</span>
+    <span class="legend-item"><span class="tag tag-bot">🤖 BOT</span> Respuesta inicial del bot</span>
+    <span class="legend-item"><span class="tag tag-can">📋 CAN</span> Artículo de soporte interno</span>
+    <span class="legend-item"><span class="tag tag-topic">🏷 SUBTÓPICO</span> Creación/modificación</span>
+    <span class="legend-item"><span class="tag tag-tutorial">📘 MACRO</span> Proceso o guía para agentes</span>
+    <span class="legend-item"><span class="tag tag-product">🔧 PRODUCTO</span> Mejora o escalado a producto/integraciones</span>
+  </div>
+
+
+  <!-- ═══ SECCIÓN 1: HALLAZGOS POR CAUSA RAÍZ ═══ -->
+  <div class="sec-title">01 — Hallazgos por causa raíz</div>
+  <div class="findings-stack">
+
+    <!-- HALLAZGO 1 -->
+    <div class="finding">
+      <div class="finding-head">
+        <div class="finding-num">1</div>
+        <div class="finding-meta">
+          <h3>La sincronización de cuotas entre Mercado Pago y Tiendanube es opaca e inconsistente — el comerciante no sabe si está roto o pendiente</h3>
+          <div class="tickets-ref">Clusters C · 63 tickets (~27% del volumen) — mayor cluster individual</div>
+        </div>
+        <div class="finding-badge-wrap"><span class="impact-badge impact-alto">🔴 Alto</span></div>
+      </div>
+      <div class="finding-body">
+        <div class="fb-block">
+          <div class="fb-label lbl-root">⚠ Causa raíz</div>
+          <p>El comerciante configura cuotas en Mercado Pago pero la tienda muestra valores distintos o desactualizados. No existe feedback visual de cuándo se última sincronización ocurrió, ni una acción que el comerciante pueda ejecutar para forzarla. El resultado: el merchant asume que hay un bug, abre ticket. Adicionalmente, banners HTML personalizados con valores fijos de cuotas quedan "clavados" después de cambios de configuración y no se actualizan automáticamente.</p>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-evidence">📋 Evidencia directa</div>
+          <div class="quote-box">"Estoy teniendo un problema: ofrezco 6 cuotas sin interés, pero en la tienda el máximo dice 3 cuotas." (ticket 7183432)</div>
+          <div class="quote-box">"Por algún motivo que desconocemos hoy figuran todos los productos con 6 cuotas, no aclara que también hay 3 y no aclara que tiene monto mínimo." (ticket 7220384)</div>
+          <div class="quote-box">"Configuré para recibir en 6 cuotas y solo figura 3 cuotas en la web." (ticket 7323358)</div>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-bot">🤖 Mejoras BOT</div>
+          <ul>
+            <li>Detectar "cuotas" + verbo de problema (no muestra, aparece mal, cambié) y disparar el flujo específico de cuotas</li>
+            <li>Incluir como primer paso de diagnóstico: ¿usás Mercado Pago? — confirmar que la configuración esté activa y sincronizada</li>
+            <li>Agregar instrucción de "limpieza de caché" y tiempo de espera de sincronización antes de escalar al agente</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-product">🔧 Producto</div>
+          <ul>
+            <li>Agregar indicador de "última sincronización de cuotas" en el panel admin → reduce incertidumbre</li>
+            <li>Botón "Sincronizar ahora" en configuración de pagos para forzar actualización sin necesidad de soporte</li>
+            <li>Detectar banners HTML con valores de cuotas fijos y alertar al comerciante cuando diverjan de la config real</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-can">📋 CAN</div>
+          <ul>
+            <li>Artículo: "Cuotas no se muestran correctamente — árbol de diagnóstico por causa" (desincronización, caché, banner custom, monto mínimo)</li>
+            <li>Incluir capturas de cada escenario y el tiempo de espera esperado antes de preocuparse</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-topic">🏷 Subtópicos</div>
+          <ul>
+            <li>Crear subtópico granular: <em>"Cuotas — Desincronización MP/tienda"</em></li>
+            <li>Separar de <em>"Cuotas — Banner custom desactualizado"</em> para medir frecuencia por causa</li>
+            <li>Crear <em>"Cuotas — Monto mínimo no respetado"</em> como subtópico independiente</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- HALLAZGO 2 -->
+    <div class="finding">
+      <div class="finding-head">
+        <div class="finding-num">2</div>
+        <div class="finding-meta">
+          <h3>Los flujos de acreditación y reembolso son invisibles para el comerciante — genera desconfianza y tickets de "¿dónde está mi plata?"</h3>
+          <div class="tickets-ref">Clusters A + B · 79 tickets (~34% del volumen) — la mayor fuente de ansiedad operativa</div>
+        </div>
+        <div class="finding-badge-wrap"><span class="impact-badge impact-alto">🔴 Alto</span></div>
+      </div>
+      <div class="finding-body">
+        <div class="fb-block">
+          <div class="fb-label lbl-root">⚠ Causa raíz</div>
+          <p>El comerciante aprueba una venta en Tiendanube y no ve el dinero en Mercado Pago, o cancela una orden y el comprador reporta que no recibió el reembolso. En ambos casos, el estado intermedio ("en tránsito", "próximos ingresos", "procesando devolución") no está comunicado proactivamente en ningún punto de la interfaz. El merchant no sabe si debe esperar, actuar o escalar, entonces escribe a soporte.</p>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-evidence">📋 Evidencia directa</div>
+          <div class="quote-box">"Tengo una venta con pago RECIBIDO por MERCADO PAGO, pero entro a mi cuenta y no figura la plata." (ticket 7211070)</div>
+          <div class="quote-box">"HICE UNOS REEMBOLSOS AUTOMÁTICOS y dicen que no les está impactando el pago. A mí en la tienda ya me aparece que se hizo la devolución." (ticket 7307104)</div>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-bot">🤖 Mejoras BOT</div>
+          <ul>
+            <li>Para "pago aprobado pero no veo el dinero": responder directamente con los plazos de acreditación según método (tarjeta de crédito, débito, transferencia, billetera MP) antes de escalar</li>
+            <li>Para "reembolso no llegó al cliente": incluir el desglose de plazos por tipo de pago original y la diferencia entre saldo MP vs. resumen de tarjeta</li>
+            <li>Agregar opción "¿Sé cuál es la cuenta de MP vinculada?" — si no, llevar al flujo de verificación/revinculación</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-can">📋 CAN</div>
+          <ul>
+            <li>Artículo: "El dinero de una venta no aparece en MP — qué hacer según el método de pago" con tabla de plazos por tipo</li>
+            <li>Artículo: "Hice un reembolso pero el comprador no lo recibió — cuándo y cómo impacta según MP, tarjeta, GoCuotas"</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-product">🔧 Producto</div>
+          <ul>
+            <li>Mostrar en la orden el estado de acreditación en tiempo real (sincronizado desde la API de MP)</li>
+            <li>Añadir en el flujo de cancelación/reembolso un mensaje informativo: "el reembolso puede demorar X días hábiles en reflejarse en el resumen de tarjeta"</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- HALLAZGO 3 -->
+    <div class="finding">
+      <div class="finding-head">
+        <div class="finding-num">3</div>
+        <div class="finding-meta">
+          <h3>La vinculación y desvinculación de cuentas de Mercado Pago es un flujo propenso a errores sin guía clara ni diagnóstico visible</h3>
+          <div class="tickets-ref">Cluster D · 41 tickets (~18%) — tercer cluster más grande</div>
+        </div>
+        <div class="finding-badge-wrap"><span class="impact-badge impact-alto">🔴 Alto</span></div>
+      </div>
+      <div class="finding-body">
+        <div class="fb-block">
+          <div class="fb-label lbl-root">⚠ Causa raíz</div>
+          <p>El flujo OAuth de Mercado Pago falla silenciosamente o vincula la cuenta equivocada (ej: el comerciante tiene dos cuentas MP y autoriza la personal en vez de la de negocios). Los errores como "cuenta suspendida por Tiendanube" o "esta cuenta no está vinculada a tu tienda" aparecen sin instrucciones de recuperación. Adicionalmente, los comerciantes confunden "cambiar el titular del plan" con "cambiar la cuenta receptora de pagos".</p>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-evidence">📋 Evidencia directa</div>
+          <div class="quote-box">"Cuando intento vincular mi tienda con Mercado Pago me aparece un aviso que dice que mi tienda fue suspendida por Tiendanube." (ticket 7277302)</div>
+          <div class="quote-box">"Quiero saber si puedo cambiar mi cuenta de Mercado Pago por la de otra persona." (ticket 7181061)</div>
+          <div class="quote-box">"TENGO SUSPENDIDO EL USO DE MERCADO PAGO EN TIENDANUBE HACE YA VARIOS DÍAS." (ticket 7255827)</div>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-bot">🤖 Mejoras BOT</div>
+          <ul>
+            <li>Flujo específico para "quiero cambiar/desvincular mi cuenta de MP": paso a paso de desconexión + reconexión</li>
+            <li>Para "cuenta suspendida": detectar el mensaje exacto y dar instrucciones diferenciadas (suspensión por TN vs. por MP)</li>
+            <li>Preguntar "¿Tenés más de una cuenta de Mercado Pago?" — si sí, indicar cómo verificar cuál está activa</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-can">📋 CAN</div>
+          <ul>
+            <li>Artículo: "Vincular, cambiar o desvincular cuenta de Mercado Pago — guía completa con casos de error frecuentes"</li>
+            <li>Incluir sección específica: "Mi cuenta fue suspendida — diferencia entre suspensión por TN y por MP y cómo reactivar"</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-product">🔧 Producto</div>
+          <ul>
+            <li>Mostrar en el admin qué email/cuenta de MP está vinculado actualmente — reduce el 30% de estos tickets que son simplemente "¿a qué cuenta va el dinero?"</li>
+            <li>Mejorar el mensaje de error de suspensión para distinguir causa y acción (ej: "Tu cuenta MP fue suspendida por Mercado Pago. Contactá a MP con el ID: XXXX")</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- HALLAZGO 4 -->
+    <div class="finding">
+      <div class="finding-head">
+        <div class="finding-num">4</div>
+        <div class="finding-meta">
+          <h3>Los rechazos de Mercado Pago llegan sin contexto — el comerciante no puede distinguir si el problema es del comprador, de su cuenta o de la plataforma</h3>
+          <div class="tickets-ref">Cluster E · 21 tickets (~9%) — alta fricción por falta de información accionable</div>
+        </div>
+        <div class="finding-badge-wrap"><span class="impact-badge impact-medio">🟡 Medio</span></div>
+      </div>
+      <div class="finding-body">
+        <div class="fb-block">
+          <div class="fb-label lbl-root">⚠ Causa raíz</div>
+          <p>Los rechazos de Mercado Pago llegan al administrador de la tienda sin el código ni el motivo que los generó. El merchant no puede determinar si el rechazo es por un problema de la tarjeta del comprador, por límites de su cuenta MP, o por una decisión del motor de riesgo de la plataforma. Sin ese contexto, la única salida es abrir un ticket de soporte.</p>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-evidence">📋 Evidencia directa</div>
+          <div class="quote-box">"Me está rechazando Mercado Pago todas las ventas." (ticket 7195947)</div>
+          <div class="quote-box">"Tengo varios clientes que intentan pagar y les dice que el pago fue rechazado, pero no sé si es problema mío o de ellos." (ticket 7238633)</div>
+          <div class="quote-box">"Me aparece el pago como recibido en la tienda pero en Mercado Pago figura rechazado." (ticket 7237401)</div>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-bot">🤖 Mejoras BOT</div>
+          <ul>
+            <li>Para "MP rechaza los pagos": preguntar si es un solo comprador o varios — diferencia el diagnóstico (tarjeta del comprador vs. problema de cuenta del merchant)</li>
+            <li>Si rechaza a uno solo: informar que el problema es del medio de pago del comprador y dar opciones alternativas</li>
+            <li>Si rechaza a todos: derivar al agente con contexto de posible problema de cuenta o incidente en MP</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-can">📋 CAN</div>
+          <ul>
+            <li>Artículo: "Pagos rechazados en MP — árbol de diagnóstico" (tarjeta del comprador, límite MP, problema de cuenta del merchant)</li>
+          </ul>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-product">🔧 Producto</div>
+          <ul>
+            <li>Mostrar en la orden el motivo de rechazo de MP (cuando la API lo provee) en lugar de solo "rechazado" — elimina el 80% de la investigación del agente</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- HALLAZGO 5 -->
+    <div class="finding">
+      <div class="finding-head">
+        <div class="finding-num">5</div>
+        <div class="finding-meta">
+          <h3>Pagos que no generan orden en Tiendanube — el comerciante no sabe si despachar y no puede conciliar manualmente</h3>
+          <div class="tickets-ref">Cluster F · 24 tickets (~10%) — alto riesgo operativo y de fraude</div>
+        </div>
+        <div class="finding-badge-wrap"><span class="impact-badge impact-medio">🟡 Medio</span></div>
+      </div>
+      <div class="finding-body">
+        <div class="fb-block">
+          <div class="fb-label lbl-root">⚠ Causa raíz</div>
+          <p>La tienda recibe el comprobante de pago por parte del comprador o confirma que en su cuenta se acreditó un pago que no está validado por ninguna orden en el administrador. Ocurre también que por un issue la orden no se graba como tal sino que queda como carrito abandonado.</p>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-evidence">📋 Evidencia directa</div>
+          <div class="quote-box">"Una clienta abonó vía Mercado Pago a través de la página y no aparece el nro de orden en Tienda Nube." (ticket 7223900)</div>
+          <div class="quote-box">"Una persona dice haber pagado por RapiPago y no encontramos el ingreso. ¿Cómo podemos saber si pagó?" (ticket 7258647)</div>
+          <div class="quote-box">"El comprobante de transferencia muestra el CVU que la tienda le dio, pero fue a otra persona." (ticket 7239554)</div>
+        </div>
+        <div class="fb-block">
+          <div class="fb-label lbl-bot">🤖 Mejoras BOT</div>
+          <ul>
+            <li>Para "mi cliente pagó pero no hay orden": preguntar el método de pago y si el cliente tiene comprobante</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- HALLAZGO 5 end -->
+
+  </div><!-- /findings-stack -->
+
+
+  <!-- ═══ SECCIÓN 2: MAPA DE FRICCIÓN ═══ -->
+  <div class="sec-title">02 — Mapa de fricción por nivel de impacto</div>
+
+  <div class="bottleneck-grid">
+    <div class="bn-card alto">
+      <h4>🔴 Impacto Alto</h4>
+      <ul>
+        <li>Cuotas desincronizadas entre MP y la tienda — 27% del volumen, sin feedback visual ni herramienta de resync para el merchant</li>
+        <li>Fondos no visibles post-venta — 18% del volumen, genera desconfianza y duda sobre si despachar</li>
+        <li>Reembolsos no confirmados del lado del comprador — 16% del volumen, alta carga emocional</li>
+        <li>Vinculación OAuth con cuenta incorrecta o suspensión sin contexto — 18% del volumen</li>
+        <li>Rechazos de MP sin motivo visible — el merchant no puede distinguir si actuar o esperar</li>
+      </ul>
+    </div>
+    <div class="bn-card medio">
+      <h4>🟡 Impacto Medio</h4>
+      <ul>
+        <li>Pagos rechazados / alto riesgo sin diagnóstico claro — 9% del volumen, merchant no sabe si actuar</li>
+        <li>Pagos acreditados sin orden generada — 10% del volumen, riesgo operativo real y dificultad de conciliación</li>
+        <li>Configuración de métodos de pago — 9% del volumen, brechas en UX del panel</li>
+        <li>Comisiones y flujos financieros no documentados proactivamente — 6% del volumen</li>
+      </ul>
+    </div>
+    <div class="bn-card bajo">
+      <h4>🟢 Impacto Bajo / Quick wins</h4>
+      <ul>
+        <li>Disponibilidad de tarjetas y bancos — 3%, puramente informativo, deflectable con FAQ</li>
+        <li>Seguridad y responsabilidad por fraude — 3%, requiere artículo de clarificación legal</li>
+        <li>Recuperación de carritos abandonados — 2%, falta de tutorial de órdenes manuales</li>
+        <li>Andreani/logística mencionados en el contexto de pagos — 3%, derivación directa</li>
+        <li>Integración inicial de MP — deflectable con tutorial de onboarding reforzado</li>
+      </ul>
+    </div>
+  </div>
+
+
+  <!-- ═══ SECCIÓN 3: MEJORAS POR MOTIVO DE CONTACTO ═══ -->
+  <div class="sec-title">03 — Mejoras por motivo de contacto</div>
+
+  <div class="clusters-stack">
+
+    <!-- CLUSTER A -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">A</div>
+        <div class="cluster-head-meta">
+          <h3>Pagos recibidos pero no visibles / discrepancia Tiendanube ↔ Mercado Pago</h3>
+          <div class="cluster-cause">Causa: falta de visibilidad del estado de acreditación en la interfaz de la tienda; el merchant no sabe en qué cuenta está el dinero ni cuánto tiempo esperar.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~18% · 42 tickets</span>
+          <span class="impact-badge impact-alto">🔴 Alta</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Flujo: "Pago aprobado, dinero no aparece"</h4>
+          <p>Preguntar método de pago → dar tabla de plazos de acreditación. Si el comerciante no sabe qué cuenta MP está vinculada, derivar al flujo de verificación antes de escalar al agente.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Plazos de acreditación por método de pago</h4>
+          <p>Tabla: tarjeta de crédito / débito / transferencia / billetera MP / RapiPago → tiempos de acreditación, dónde verlos en MP y cuándo sí escalar.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-tutorial">📘 MACRO</span>
+          <h4>Verificación de cuenta MP vinculada</h4>
+          <p>Template para el agente: cómo ver desde los registros de integración qué cuenta de MP está recibiendo los pagos y cómo comunicarlo al merchant sin acceso a su cuenta MP.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-product">🔧 PRODUCTO</span>
+          <h4>Estado de acreditación en la orden</h4>
+          <p>Mostrar en cada orden el estado de transferencia del pago a la cuenta MP (sincronizado desde la API), incluyendo el email de la cuenta receptora.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER B -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">B</div>
+        <div class="cluster-head-meta">
+          <h3>Reembolsos, cancelaciones y contracargos — dinero no devuelto o dudas sobre cómo reembolsar</h3>
+          <div class="cluster-cause">Causa: diferencias de plazos entre reembolso en tarjeta vs. saldo MP no están comunicadas; el merchant ve "devuelto" en TN pero el comprador dice que no le llegó.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~16% · 37 tickets</span>
+          <span class="impact-badge impact-alto">🔴 Alta</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Flujo: "Hice el reembolso y el comprador no lo recibió"</h4>
+          <p>Preguntar el método de pago original → informar plazos específicos (ej: tarjeta de crédito: 1–2 ciclos de facturación; saldo MP: inmediato). Reducir tickets que solo son "¿cuánto tarda?".</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Guía de reembolsos por pasarela</h4>
+          <p>Cómo reembolsar desde TN, desde MP, y para casos especiales (GoCuotas, transferencia bancaria). Incluir qué pasa con las comisiones en reembolsos parciales vs. totales.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-product">🔧 PRODUCTO</span>
+          <h4>Mensaje informativo en el flujo de cancelación</h4>
+          <p>Al cancelar/reembolsar una orden, mostrar: "El reembolso puede demorar X días hábiles en verse en el resumen de tarjeta del comprador." — elimina la duda estructural.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-topic">🏷 SUBTÓPICO</span>
+          <h4>Separar contracargos de reembolsos voluntarios</h4>
+          <p>Crear subtópico <em>"Contracargo / chargeback"</em> diferenciado de <em>"Reembolso solicitado por merchant"</em>. Permiten acciones y escalados distintos.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER C -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">C</div>
+        <div class="cluster-head-meta">
+          <h3>Cuotas no se muestran, se muestran incorrectamente o no respetan los montos mínimos</h3>
+          <div class="cluster-cause">Causa: sincronización MP↔TN sin feedback visible, caché del navegador, banners HTML personalizados con valores fijos, y montos mínimos que el merchant no sabe cómo configurar.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~27% · 63 tickets</span>
+          <span class="impact-badge impact-alto">🔴 Alta</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Árbol de diagnóstico de cuotas</h4>
+          <p>¿Cambió la configuración hace cuánto? → si menos de 24hs, esperar sync. ¿Tiene banners personalizados? → revisar código. Verificar que la configuración de cuotas en MP esté guardada y activa.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Artículo: Cuotas — por qué difieren y cómo resolverlo</h4>
+          <p>Árbol por causa: sincronización pendiente, monto mínimo mal configurado, banner custom desactualizado, o diferencia entre tarjeta nativa y MP. Incluir cómo limpiar caché.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-topic">🏷 SUBTÓPICO</span>
+          <h4>Subtópicos granulares de cuotas</h4>
+          <p>"Cuotas — Desincronización" / "Cuotas — Banner custom" / "Cuotas — Monto mínimo" permiten medir causas reales y priorizar si hay bug sistémico.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-product">🔧 PRODUCTO</span>
+          <h4>Indicador de última sincronización + botón resync</h4>
+          <p>En la sección de Pagos del admin: "Cuotas sincronizadas por última vez hace X horas" + botón "Sincronizar ahora". Deflecta el mayor volumen de este cluster.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER D -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">D</div>
+        <div class="cluster-head-meta">
+          <h3>Vinculación, cambios, suspensión y activación de la cuenta de Mercado Pago</h3>
+          <div class="cluster-cause">Causa: OAuth silencioso que puede vincular la cuenta equivocada; mensajes de error genéricos sin instrucción de recuperación; confusión entre titular del plan TN y receptor de pagos MP.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~18% · 41 tickets</span>
+          <span class="impact-badge impact-alto">🔴 Alta</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Flujo: "Quiero cambiar/vincular/desvincular MP"</h4>
+          <p>Paso a paso de desconexión y reconexión con la cuenta correcta. Incluir advertencia: "si tenés más de una cuenta MP, asegurate de autorizar la correcta en el paso de OAuth."</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Flujo: "Cuenta suspendida"</h4>
+          <p>Distinguir si la suspensión es de Tiendanube (requiere contacto con cumplimiento TN) o de Mercado Pago (requiere contacto con MP + ID de transacción). Hoy ambos llegan al mismo flujo genérico.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Guía completa de gestión de cuenta MP en TN</h4>
+          <p>Sección 1: vincular por primera vez. Sección 2: cambiar cuenta. Sección 3: suspensión — por TN vs. por MP. Sección 4: diferencia entre titular del plan y receptor de pagos.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-product">🔧 PRODUCTO</span>
+          <h4>Mostrar cuenta MP activa en el admin</h4>
+          <p>Panel de Pagos: mostrar el email/alias de la cuenta MP vinculada actualmente. Elimina el 30% de tickets que son solo "¿a qué cuenta va el dinero?".</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER E -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">E</div>
+        <div class="cluster-head-meta">
+          <h3>Pagos rechazados, marcados como fraude o alto riesgo, o checkout que no permite pagar</h3>
+          <div class="cluster-cause">Causa: decisiones de riesgo de MP sin contexto visible para el merchant; problemas de UI del checkout (scroll, botón deshabilitado) mezclados con rechazos legítimos.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~9% · 21 tickets</span>
+          <span class="impact-badge impact-medio">🟡 Media</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Triaje: ¿Un comprador o todos?</h4>
+          <p>Si rechaza solo a un comprador → problema de la tarjeta/límites del comprador. Si rechaza a todos → posible problema de la cuenta MP del merchant o incidente. Evita escalar un problema del comprador como si fuera del merchant.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Pagos rechazados — árbol de diagnóstico</h4>
+          <p>¿Rechaza a todos o a uno? → ¿Cuál es el código de error de MP? → Instrucciones diferenciadas. Incluir cuándo el merchant puede actuar y cuándo es decisión exclusiva del motor de riesgo de MP.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-tutorial">📘 MACRO</span>
+          <h4>Checkout con problemas de UI</h4>
+          <p>Para "botón pagar deshabilitado" o "checkout tiembla": checklist de diagnóstico (scripts de terceros, conflicto de tema, modo oscuro) antes de escalar a soporte técnico.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-product">🔧 PRODUCTO</span>
+          <h4>Mostrar motivo de rechazo en la orden</h4>
+          <p>Cuando la API de MP devuelve el código de rechazo, mostrarlo en la orden de Tiendanube (ej: "límite de tarjeta", "datos incorrectos", "revisión antifraude"). Ahorra el 80% de la investigación del agente.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER F -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">F</div>
+        <div class="cluster-head-meta">
+          <h3>Órdenes no creadas o faltantes — pagos fantasma, cupones de RapiPago/Pago Fácil</h3>
+          <div class="cluster-cause">Causa: el comprobante de pago llega al comerciante o se acredita en su cuenta, pero no existe una orden asociada en el administrador — ya sea por pagos fuera del checkout estándar o por issues en la grabación de la orden.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~10% · 24 tickets</span>
+          <span class="impact-badge impact-medio">🟡 Media</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Flujo: "Mi cliente pagó pero no hay orden"</h4>
+          <p>Preguntar método y si tiene comprobante. Si hay pago confirmado sin orden visible → derivar al agente para verificar si la orden quedó como carrito abandonado o requiere creación manual.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER G -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">G</div>
+        <div class="cluster-head-meta">
+          <h3>Preguntas generales de configuración: comisiones, acreditaciones y flujos de pago</h3>
+          <div class="cluster-cause">Causa: brecha educativa — los merchants no tienen un documento canónico que explique el flujo de dinero completo (venta → MP → banco) con plazos y comisiones.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~6% · 15 tickets</span>
+          <span class="impact-badge impact-medio">🟡 Media</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>FAQ rápido de comisiones y plazos</h4>
+          <p>Para "¿cuánto cobra MP?", "¿cuándo llega el dinero al banco?": responder directamente con los valores actuales y el link al artículo completo. No escalar al agente.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Guía: El flujo del dinero en Tiendanube con MP</h4>
+          <p>Diagrama del recorrido: comprador → checkout → MP → saldo MP → banco. Incluir: comisiones por método, IVA sobre comisiones, retenciones de 72hs, y cómo configurar márgenes.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER H -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">H</div>
+        <div class="cluster-head-meta">
+          <h3>Activar, desactivar o cambiar la visibilidad de métodos de pago</h3>
+          <div class="cluster-cause">Causa: UX del panel de Pagos no siempre refleja en tiempo real el estado activo/inactivo; "efectivo" como etiqueta genérica confunde a los merchants.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~9% · 20 tickets</span>
+          <span class="impact-badge impact-medio">🟡 Media</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Guía de configuración de métodos de pago</h4>
+          <p>Responder directamente con los pasos para habilitar/deshabilitar cada método desde el panel admin. Incluir la aclaración sobre "efectivo" = RapiPago/Pago Fácil.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Métodos de pago — qué significa cada opción</h4>
+          <p>Explicar "efectivo" (cupones offline), cuándo aparece doble opción de pago y cómo limpiarla. Incluir capturas de la UI.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-product">🔧 PRODUCTO</span>
+          <h4>Renombrar "efectivo" o agregar tooltip</h4>
+          <p>La etiqueta "efectivo" es una fuente de confusión crónica. Renombrar a "Cupones de pago (RapiPago / Pago Fácil)" o agregar un ícono/tooltip explicativo elimina un cluster de tickets recurrentes.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER I -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">I</div>
+        <div class="cluster-head-meta">
+          <h3>Disponibilidad de métodos de pago, tarjetas y recomendaciones bancarias</h3>
+          <div class="cluster-cause">Causa: consultas informativas que no tienen una respuesta self-service clara y accesible desde el panel o el bot.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~3% · 8 tickets</span>
+          <span class="impact-badge impact-bajo">🟢 Baja</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>FAQ: tarjetas y bancos compatibles</h4>
+          <p>Responder directamente con las redes soportadas y un link a la documentación actualizada de MP. Deflectar el 100% de este cluster sin agente.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Tarjetas y bancos — cobertura de MP en Argentina</h4>
+          <p>Lista actualizada de tarjetas, plazos de acreditación por banco, y cómo configurar descuentos por método de pago en el checkout.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER K -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">K</div>
+        <div class="cluster-head-meta">
+          <h3>Andreani / etiquetas de envío y logística (en contexto de pagos)</h3>
+          <div class="cluster-cause">Causa: problemas operativos de logística que llegan al soporte de pagos porque el merchant no distingue dónde gestionar cada problema.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~3% · 6 tickets</span>
+          <span class="impact-badge impact-bajo">🟢 Baja</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Derivación a flujo de Andreani</h4>
+          <p>Detectar palabras clave de logística (etiqueta, envío, Andreani, rescate, despacho) dentro del contexto de pagos y redirigir al flujo correcto de Andreani antes de llegar al agente de pagos.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-tutorial">📘 MACRO</span>
+          <h4>Derivación estándar a soporte de envíos</h4>
+          <p>Template de respuesta para agentes de pagos cuando el ticket real es de logística: link directo al canal de Andreani y cierre del ticket en el equipo de pagos.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER L -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">L</div>
+        <div class="cluster-head-meta">
+          <h3>Recuperación de carritos y conversión manual de órdenes</h3>
+          <div class="cluster-cause">Causa: merchants que recibieron pagos por WhatsApp u otros canales y no saben cómo registrar esa venta en Tiendanube; confusión sobre qué puede hacer el soporte con carritos abandonados.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~2% · 5 tickets</span>
+          <span class="impact-badge impact-bajo">🟢 Baja</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Flujo: "Tengo un carrito abandonado"</h4>
+          <p>Distinguir entre: (a) carrito del cliente que no pagó aún y (b) pago recibido fuera de la tienda. Para (b), derivar al flujo de creación de orden manual.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Cómo crear una orden manual en Tiendanube</h4>
+          <p>Paso a paso para registrar una venta que fue pagada fuera del checkout (WhatsApp, transferencia manual). Incluir cómo marcar el pago como recibido y gestionar el stock.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER M -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">M</div>
+        <div class="cluster-head-meta">
+          <h3>Seguridad, responsabilidad por fraude y preocupaciones legales</h3>
+          <div class="cluster-cause">Causa: falta de claridad sobre quién es responsable en casos de fraude/tarjeta robada entre Tiendanube, Mercado Pago y el comerciante. Genera tickets con alto nivel de estrés y amenazas legales.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~3% · 6 tickets</span>
+          <span class="impact-badge impact-medio">🟡 Media</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Responsabilidad por fraude y contracargos — quién responde</h4>
+          <p>Explicar claramente el rol de MP (sistema de riesgo, protección al comprador), el rol del merchant (documentación, despacho) y el de TN (plataforma). Incluir buenas prácticas para minimizar riesgo.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-tutorial">📘 MACRO</span>
+          <h4>Escalado a cumplimiento/legal</h4>
+          <p>Template para agentes: cuándo escalar a legal/cumplimiento (amenaza de denuncia, Defensa del Consumidor) y cómo comunicar la derivación al merchant de forma empática y sin generar más fricción.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Detección de tickets con alta carga emocional</h4>
+          <p>Detectar palabras como "denunciar", "AFIP", "Defensa del Consumidor", "abogado" y priorizar derivación directa a agente senior sin hacer pasar al merchant por un árbol de autoservicio.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER N -->
+    <div class="cluster-card">
+      <div class="cluster-head">
+        <div class="cluster-letter">N</div>
+        <div class="cluster-head-meta">
+          <h3>Otros / Misceláneos — integración inicial, CUIT, configuración menor</h3>
+          <div class="cluster-cause">Causa: onboarding inicial débil; merchants que llegan al soporte para hacer el primer setup en lugar de seguir un tutorial.</div>
+        </div>
+        <div class="cluster-vol">
+          <span class="vol-pill">~3% · residual</span>
+          <span class="impact-badge impact-bajo">🟢 Baja</span>
+        </div>
+      </div>
+      <div class="cluster-body">
+        <div class="mejora-item">
+          <span class="tag tag-bot">🤖 BOT</span>
+          <h4>Integración inicial de MP — derivar a tutorial</h4>
+          <p>"¿Querés conectar Mercado Pago por primera vez?" → link directo al tutorial de integración. No escalar al agente para un setup estándar.</p>
+        </div>
+        <div class="mejora-item">
+          <span class="tag tag-can">📋 CAN</span>
+          <h4>Primer setup de Mercado Pago — guía paso a paso</h4>
+          <p>Desde la app store de TN hasta el primer cobro de prueba. Incluir requisitos (CUIT, cuenta MP verificada) y preguntas frecuentes del primer setup.</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /clusters-stack -->
+
+
+  <!-- ═══ SECCIÓN 4: PLAN DE ACCIÓN CONSOLIDADO ═══ -->
+  <div class="sec-title">04 — Plan de acción consolidado</div>
+
+  <div class="action-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Acción</th>
+          <th>Canal</th>
+          <th>Impacto</th>
+          <th>Esfuerzo</th>
+          <th>Clusters / Tickets</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>A1</td>
+          <td>BOT: flujo específico "Cuotas — árbol de diagnóstico por causa" antes de escalar al agente</td>
+          <td><span class="pill pill-bot">BOT</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Medio</td>
+          <td>C · 27% del volumen</td>
+        </tr>
+        <tr>
+          <td>A2</td>
+          <td>BOT: flujo "Pago aprobado, dinero no aparece" con tabla de plazos por método de pago</td>
+          <td><span class="pill pill-bot">BOT</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Bajo</td>
+          <td>A · #7191001, #7211070, #7289563</td>
+        </tr>
+        <tr>
+          <td>A3</td>
+          <td>BOT: flujo "Reembolso no llegó al comprador" con plazos diferenciados por método de pago original</td>
+          <td><span class="pill pill-bot">BOT</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Bajo</td>
+          <td>B · #7201733, #7307104</td>
+        </tr>
+        <tr>
+          <td>A4</td>
+          <td>BOT: flujo "Cuenta MP suspendida" — distinguir suspensión por TN vs. por MP con instrucciones diferenciadas</td>
+          <td><span class="pill pill-bot">BOT</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Bajo</td>
+          <td>D · #7277302, #7255827</td>
+        </tr>
+        <tr>
+          <td>A5</td>
+          <td>BOT: triaje de pagos rechazados — ¿un comprador o todos? → diagnóstico diferenciado</td>
+          <td><span class="pill pill-bot">BOT</span></td>
+          <td><span class="impact-badge impact-medio">Medio</span></td>
+          <td>Bajo</td>
+          <td>E · #7195947, #7238633</td>
+        </tr>
+        <tr>
+          <td>A7</td>
+          <td>BOT: detección de términos legales/emocionales (denuncia, AFIP, abogado) → priorizar derivación a agente senior</td>
+          <td><span class="pill pill-bot">BOT</span></td>
+          <td><span class="impact-badge impact-medio">Medio</span></td>
+          <td>Bajo</td>
+          <td>M · #7281877, #7287214</td>
+        </tr>
+        <tr>
+          <td>B1</td>
+          <td>CAN: Cuotas — árbol de diagnóstico por causa (desync, caché, banner custom, monto mínimo)</td>
+          <td><span class="pill pill-can">CAN</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Medio</td>
+          <td>C · 63 tickets</td>
+        </tr>
+        <tr>
+          <td>B2</td>
+          <td>CAN: Plazos de acreditación por método de pago — tabla canónica de referencia</td>
+          <td><span class="pill pill-can">CAN</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Bajo</td>
+          <td>A, B, G</td>
+        </tr>
+        <tr>
+          <td>B3</td>
+          <td>CAN: Vincular/cambiar/desvincular cuenta MP — guía completa con casos de error</td>
+          <td><span class="pill pill-can">CAN</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Medio</td>
+          <td>D · 41 tickets</td>
+        </tr>
+        <tr>
+          <td>B6</td>
+          <td>CAN: Responsabilidad por fraude y contracargos — quién responde entre MP, TN y el merchant</td>
+          <td><span class="pill pill-can">CAN</span></td>
+          <td><span class="impact-badge impact-medio">Medio</span></td>
+          <td>Bajo</td>
+          <td>M · #7281877, #7287214</td>
+        </tr>
+        <tr>
+          <td>C1</td>
+          <td>Subtópico: "Cuotas — Desincronización MP/tienda" (separado de causas de banner o monto mínimo)</td>
+          <td><span class="pill pill-topic">SUBTÓPICO</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Bajo</td>
+          <td>C (cluster dominante)</td>
+        </tr>
+        <tr>
+          <td>C2</td>
+          <td>Subtópico: "Contracargo / chargeback" diferenciado de "Reembolso voluntario"</td>
+          <td><span class="pill pill-topic">SUBTÓPICO</span></td>
+          <td><span class="impact-badge impact-medio">Medio</span></td>
+          <td>Bajo</td>
+          <td>B · #7189969, #7220384</td>
+        </tr>
+        <tr>
+          <td>C3</td>
+          <td>Subtópico: "Cuenta MP — suspensión por TN" vs. "suspensión por MP" para medir volumen diferenciado</td>
+          <td><span class="pill pill-topic">SUBTÓPICO</span></td>
+          <td><span class="impact-badge impact-medio">Medio</span></td>
+          <td>Bajo</td>
+          <td>D · #7255827, #7277302</td>
+        </tr>
+        <tr>
+          <td>D2</td>
+          <td>Macro: escalado a legal/cumplimiento — template de derivación empática para casos con alta carga emocional</td>
+          <td><span class="pill pill-tutorial">MACRO</span></td>
+          <td><span class="impact-badge impact-medio">Medio</span></td>
+          <td>Bajo</td>
+          <td>M · #7281877</td>
+        </tr>
+        <tr>
+          <td>E1</td>
+          <td>Producto: mostrar email/cuenta MP vinculada actualmente en la sección de Pagos del admin</td>
+          <td><span class="pill pill-product">PRODUCTO</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Bajo</td>
+          <td>A, D · ~30% de tickets de vinculación</td>
+        </tr>
+        <tr>
+          <td>E2</td>
+          <td>Producto: indicador de "última sincronización de cuotas" + botón "Sincronizar ahora" en panel de Pagos</td>
+          <td><span class="pill pill-product">PRODUCTO</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Medio</td>
+          <td>C · 27% del volumen total</td>
+        </tr>
+        <tr>
+          <td>E3</td>
+          <td>Producto: mostrar motivo de rechazo de MP en la orden (cuando la API lo provee)</td>
+          <td><span class="pill pill-product">PRODUCTO</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Medio</td>
+          <td>E · #7195947, #7237401</td>
+        </tr>
+        <tr>
+          <td>E4</td>
+          <td>Producto: mensaje informativo en el flujo de reembolso/cancelación con plazos de impacto en resumen de tarjeta</td>
+          <td><span class="pill pill-product">PRODUCTO</span></td>
+          <td><span class="impact-badge impact-alto">Alto</span></td>
+          <td>Bajo</td>
+          <td>B · 37 tickets</td>
+        </tr>
+        <tr>
+          <td>E6</td>
+          <td>Producto: renombrar "efectivo" a "Cupones de pago (RapiPago / Pago Fácil)" o agregar tooltip explicativo</td>
+          <td><span class="pill pill-product">PRODUCTO</span></td>
+          <td><span class="impact-badge impact-medio">Medio</span></td>
+          <td>Bajo</td>
+          <td>H · #7239814, #7269987</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+
+  <!-- ═══ SECCIÓN 5: OBSERVACIONES OPERATIVAS TRANSVERSALES ═══ -->
+  <div class="sec-title">05 — Observaciones operativas transversales</div>
+
+  <div class="cross-grid">
+
+    <div class="cross-card">
+      <h4>📊 El 61% de los tickets se concentra en 3 clusters (C + D + A)</h4>
+      <p>Cuotas (27%) + Vinculación/Suspensión MP (18%) + Fondos no visibles (18%) generan casi dos tercios del volumen total. Los tres tienen una causa raíz compartida: <em>falta de visibilidad en tiempo real del estado de la integración</em> dentro del panel de la tienda.</p>
+      <p>Mejorar la transparencia del admin (E1 + E2 + E3) tiene el mayor potencial de deflexión con esfuerzo relativamente bajo.</p>
+    </div>
+
+    <div class="cross-card">
+      <h4>🔄 La mayoría de los contactos son estructuralmente evitables</h4>
+      <p>Aproximadamente el <em>70% de los tickets</em> son dudas sobre estados intermedios ("¿está bien esto?", "¿cuándo llega?") o preguntas de configuración que no tienen una respuesta self-service accesible. No son bugs nuevos ni fallas técnicas.</p>
+      <p>La principal palanca de deflexión es <em>comunicación proactiva en la interfaz</em> (plazos de acreditación, estado de sync, motivo de rechazo) — no necesariamente más tutoriales.</p>
+    </div>
+
+    <div class="cross-card">
+      <h4>🤖 El BOT actualmente trata el tópico "pagos" de forma demasiado genérica</h4>
+      <p>El mismo flujo aplica para cuotas, reembolsos, rechazos y vinculación. En muchos de estos casos el bot no pregunta el dato más relevante (método de pago, si es un comprador o todos) antes de intentar resolver.</p>
+      <p>Un bot que <em>triaje correctamente</em> antes de dar instrucciones puede deflectar el 40–50% del volumen actual sin cambios en producto.</p>
+    </div>
+
+    <div class="cross-card">
+      <h4>📌 La taxonomía de subtópicos actual subestima la granularidad real</h4>
+      <p>Clusters como "Cuotas" o "Vinculación MP" agrupan bajo una sola etiqueta causas raíz completamente distintas (desync vs. banner custom; OAuth fallido vs. suspensión por compliance). Sin subtópicos granulares, es imposible medir si una mejora en producto está surtiendo efecto o si el volumen de una causa específica está creciendo.</p>
+      <p>Las acciones C1, C2 y C3 son <em>prerequisito de medición</em> para cualquier iniciativa de mejora.</p>
+    </div>
+
+  </div>
+
+  <!-- ═══ SECCIÓN 6: PLAN DE DEFLEXIÓN ═══ -->
+  <div class="sec-title">06 — Plan de deflexión estimada</div>
+
+  <div class="defl-kpi-grid">
+    <div class="defl-kpi">
+      <div class="defl-kpi-val">~200</div>
+      <div class="defl-kpi-lbl">Tickets MP/mes base<br>Ene–May, promedio</div>
+    </div>
+    <div class="defl-kpi">
+      <div class="defl-kpi-val danger">~104</div>
+      <div class="defl-kpi-lbl">Tickets/mes evitables<br>con el plan completo</div>
+    </div>
+    <div class="defl-kpi">
+      <div class="defl-kpi-val success">~96</div>
+      <div class="defl-kpi-lbl">Tickets/mes proyectados<br>post-implementación</div>
+    </div>
+    <div class="defl-kpi">
+      <div class="defl-kpi-val success">~52%</div>
+      <div class="defl-kpi-lbl">Reducción estimada<br>plan completo (BOT + CAN + Producto)</div>
+    </div>
+  </div>
+
+  <div class="sec-title" style="margin-top:0">Deflexión estimada por palanca</div>
+
+  <div class="defl-bar-row">
+    <div class="defl-bar-label">Mejoras Producto (E1–E4, E6)</div>
+    <div class="defl-bar-track">
+      <div class="defl-bar-fill amber" style="width:60%">~22% · ~43 tkts/mes</div>
+    </div>
+  </div>
+  <div class="defl-bar-row">
+    <div class="defl-bar-label">Mejoras BOT (A1–A5, A7)</div>
+    <div class="defl-bar-track">
+      <div class="defl-bar-fill blue" style="width:50%">~19% · ~37 tkts/mes</div>
+    </div>
+  </div>
+  <div class="defl-bar-row">
+    <div class="defl-bar-label">Guías CAN (B1–B3, B6)</div>
+    <div class="defl-bar-track">
+      <div class="defl-bar-fill teal" style="width:38%">~14% · ~28 tkts/mes</div>
+    </div>
+  </div>
+  <div class="defl-bar-row">
+    <div class="defl-bar-label">Subtópicos granulares (C1–C3) <span class="defl-delta-tag">medición</span></div>
+    <div class="defl-bar-track">
+      <div class="defl-bar-fill purple" style="width:10%">habilitador</div>
+    </div>
+  </div>
+  <div class="defl-bar-row">
+    <div class="defl-bar-label">Macros / Protocolos agente (D2)</div>
+    <div class="defl-bar-track">
+      <div class="defl-bar-fill red" style="width:14%">~4% · ~8 tkts/mes</div>
+    </div>
+  </div>
+
+  <hr class="defl-divider">
+
+  <div class="defl-bar-row" style="font-weight:600;">
+    <div class="defl-bar-label" style="color:var(--ink)">Total ajustado (−20% overlap)</div>
+    <div class="defl-bar-track">
+      <div class="defl-bar-fill total" style="width:100%">~52% de reducción · ~104 tickets/mes menos</div>
+    </div>
+  </div>
+
+  <div style="margin-top: 2rem;">
+    <div class="sec-title" style="margin-top:0">Volumen mensual MP — base Ene–May 2026</div>
+    <div class="defl-chart-wrap">
+      <canvas id="volChart" role="img" aria-label="Volumen mensual de tickets Mercado Pago Ene-May 2026. Valores: Ene 199, Feb 182, Mar 220, Abr 228, May 189."></canvas>
+    </div>
+    <div class="defl-legend">
+      <span class="defl-legend-item"><span class="defl-legend-dot" style="background:#4a9eff"></span>Cuotas (C) ~27%</span>
+      <span class="defl-legend-item"><span class="defl-legend-dot" style="background:#2ec98a"></span>Fondos / Reembolsos (A+B) ~34%</span>
+      <span class="defl-legend-item"><span class="defl-legend-dot" style="background:#e8a020"></span>Vinculación MP (D) ~18%</span>
+      <span class="defl-legend-item"><span class="defl-legend-dot" style="background:#c080ff"></span>Resto (E–N) ~21%</span>
+    </div>
+  </div>
+
+  <p class="defl-note">
+    El 61% del volumen se concentra en 3 clusters (C + A+B + D). Las acciones de Producto E1 + E2 — cuenta MP visible en admin y botón de sincronización de cuotas — atacan el 45% del volumen con esfuerzo bajo-medio. Sin cambios de Producto, solo con BOT + CAN, la reducción estimada baja a ~33–38%. El ajuste del −20% descuenta tickets deflectados simultáneamente por más de una palanca.
+  </p>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script>
+  (function() {
+    var ctx = document.getElementById('volChart');
+    if (!ctx) return;
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May'],
+        datasets: [
+          { label: 'Cuotas (C)', data: [53,49,60,61,51], backgroundColor: 'rgba(74,158,255,.7)', stack: 's' },
+          { label: 'Fondos / Reembolsos (A+B)', data: [68,62,74,78,65], backgroundColor: 'rgba(46,201,138,.7)', stack: 's' },
+          { label: 'Vinculación MP (D)', data: [36,33,40,41,34], backgroundColor: 'rgba(232,160,32,.7)', stack: 's' },
+          { label: 'Resto (E–N)', data: [42,38,46,48,39], backgroundColor: 'rgba(192,128,255,.7)', stack: 's' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              footer: function(items) {
+                var total = items.reduce(function(s,i){ return s + i.parsed.y; }, 0);
+                return 'Total: ' + total + ' tickets';
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            stacked: true,
+            ticks: { color: '#7a7e7e', font: { family: "'IBM Plex Mono'" } },
+            grid: { color: 'rgba(42,45,45,.6)' }
+          },
+          y: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: { color: '#7a7e7e', font: { family: "'IBM Plex Mono'" } },
+            grid: { color: 'rgba(42,45,45,.6)' }
+          }
+        }
+      }
+    });
+  })();
+  </script>
+
+  <footer>
+    <span>// Mercado Pago — Análisis completo · 233 tickets</span>
+    <span>Tiendanube Consultoría Operaciones &amp; CX</span>
+  </footer>
+
+</div>
+</body>
+</html>
